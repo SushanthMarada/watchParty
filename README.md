@@ -63,7 +63,7 @@ The platform consists of two independently deployable microservices, a shared co
 4. **Ownership Epoch Fencing**:
    - Every playback command requires matching the authoritative `ownership_epoch`. Stale host commands are rejected with `StaleFencingTokenException` (`ERR_STALE_OWNERSHIP_EPOCH`).
 5. **Token Bucket Rate Limiting**:
-   - Enforces **1 message per 2 seconds** per WebSocket session to protect against spam and socket flooding.
+   - Enforces **1 message per 2 seconds** per WebSocket session in production (`capacity=1`, `refill-rate=0.5`). Configurable via environment variables — see §5 for local testing overrides.
 6. **Binary Subscription Gate**:
    - Categorizes users into `SUBSCRIBED` (full host access) and `UNSUBSCRIBED` (participant access). Non-subscribers are blocked from creating rooms with `ERR_SUBSCRIPTION_REQUIRED`.
 
@@ -128,9 +128,62 @@ Logs are streamed to `logs/core.log` and `logs/gateway.log`.
 
 ---
 
-## 5. REST API & WebSocket Protocol Reference
+## 5. Rate Limiting Configuration
 
-### 5.1 REST Endpoints (`watchparty-core` :8080)
+The Realtime Gateway enforces a **Token Bucket** rate limit per WebSocket session on all inbound frames (chat messages and live reactions). The limit is fully configurable via environment variables without code changes.
+
+### How the Token Bucket Works
+
+| Parameter | Description |
+|---|---|
+| **`capacity`** | Maximum burst — the number of tokens a session starts with and can accumulate up to. |
+| **`refill-rate`** | Tokens added per second. `0.5` means one new token every 2 seconds at steady state. |
+
+A message is allowed when at least 1 token is available; it consumes one token. When the bucket is empty the message is **silently dropped** at the gateway (the Core service and MongoDB are never hit).
+
+### Local Development / Test Mode (lenient)
+
+When running automated test suites or manually exploring the UI, the strict 2-second gap makes rapid testing awkward. Override the limits for the gateway process only:
+
+```bash
+# Start the gateway with a relaxed limit: burst of 10, sustained 5 msgs/sec
+WATCHPARTY_RATELIMIT_CAPACITY=10 WATCHPARTY_RATELIMIT_REFILL_RATE=5 \
+  mvn -pl watchparty-gateway spring-boot:run
+```
+
+Or add a local `.env`-style export before running `./start.sh`:
+
+```bash
+export WATCHPARTY_RATELIMIT_CAPACITY=10
+export WATCHPARTY_RATELIMIT_REFILL_RATE=5
+./start.sh
+```
+
+| Setting | `capacity` | `refill-rate` | Effective limit |
+|---|---|---|---|
+| **Local / test** | `10` | `5` | Burst 10, then 1 message per 200 ms |
+| **Default (production)** | `1` | `0.5` | Burst 1, then 1 message per 2 seconds |
+
+### Production Values (default, no env vars needed)
+
+The defaults in `watchparty-gateway/src/main/resources/application.yml` already target production:
+
+```yaml
+watchparty:
+  ratelimit:
+    capacity: ${WATCHPARTY_RATELIMIT_CAPACITY:1}      # burst of 1
+    refill-rate: ${WATCHPARTY_RATELIMIT_REFILL_RATE:0.5}  # 1 msg / 2 s
+```
+
+These defaults apply whenever the env vars are absent, so no extra configuration is needed in a production deployment.
+
+> **Note on the stress test runner:** `scripts/stress_test_runner.py` sends chat messages in coordinated bursts across many simulated sessions. Each session gets its own independent token bucket, so the per-session limit is applied correctly even under high concurrency. Set `WATCHPARTY_RATELIMIT_CAPACITY=10` and `WATCHPARTY_RATELIMIT_REFILL_RATE=5` before running the stress suite to avoid false rate-limit drops in the latency measurements.
+
+---
+
+## 6. REST API & WebSocket Protocol Reference
+
+### 6.1 REST Endpoints (`watchparty-core` :8080)
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -148,7 +201,7 @@ Logs are streamed to `logs/core.log` and `logs/gateway.log`.
 
 ---
 
-### 5.2 Realtime WebSocket Protocol (`watchparty-gateway` :8081)
+### 6.2 Realtime WebSocket Protocol (`watchparty-gateway` :8081)
 
 **Connection URL:** `ws://localhost:8081/ws/room/{roomId}?ticket={ticketId}`
 
@@ -171,33 +224,33 @@ Logs are streamed to `logs/core.log` and `logs/gateway.log`.
 
 ---
 
-## 6. Testing & Quality Assurance
+## 7. Testing & Quality Assurance
 
-### 6.1 Unit & Component Test Suite (Maven)
+### 7.1 Unit & Component Test Suite (Maven)
 Run all 79 unit and integration tests across all modules:
 ```bash
 mvn clean test
 ```
 
-### 6.2 End-to-End Backend Verification
+### 7.2 End-to-End Backend Verification
 Validates room creation, auth, tickets, WebSocket pub/sub, epoch fencing, failover, and analytics:
 ```bash
 python3 scripts/test_backend_e2e.py
 ```
 
-### 6.3 Live Streaming Tests
+### 7.3 Live Streaming Tests
 Verifies immediate stream synchronization, live playhead calculations, and sync-to-live actions:
 ```bash
 python3 scripts/test_live_streaming.py
 ```
 
-### 6.4 Playwright Browser UI End-to-End Suite
+### 7.4 Playwright Browser UI End-to-End Suite
 Runs headless browser simulation testing multi-user interactions, host controls, reaction overlays, and disconnect banners:
 ```bash
 python3 scripts/test_ui_e2e_playwright.py
 ```
 
-### 6.5 High-Concurrency Stress Test Runner
+### 7.5 High-Concurrency Stress Test Runner
 Simulates 100+ concurrent participants across multiple rooms measuring $<500\text{ms}$ P95 fanout latency:
 ```bash
 python3 scripts/stress_test_runner.py --rooms 1 --users-per-room 100 --duration 30
@@ -205,7 +258,7 @@ python3 scripts/stress_test_runner.py --rooms 1 --users-per-room 100 --duration 
 
 ---
 
-## 7. Project Structure
+## 8. Project Structure
 
 ```
 watchParty/
