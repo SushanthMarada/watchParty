@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WatchParty Live | Synchronized Video & Social Hub</title>
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --card-bg: #141b2a;
+      --card-border: #232f48;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--card-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-primary { background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid #6366f1; }
+    .badge-success { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-danger  { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select, input, button {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      border: none;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.btn-danger { background: var(--danger); }
+    button.btn-danger:hover { background: #dc2626; }
+    button.btn-warning { background: var(--warning); color: #000; }
+    button.btn-success { background: var(--success); }
+    button.btn-secondary { background: #334155; }
+    button.btn-secondary:hover { background: #475569; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+    .hidden { display: none !important; }
+
+    .join-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(20, 27, 42, 0.95));
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .join-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .join-hint, .auth-hint {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+    .form-message {
+      display: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      margin-top: 12px;
+      padding: 9px 10px;
+    }
+    .form-message.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .form-message.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    main {
+      flex: 1;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+      .join-row { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Video Player Canvas */
+    .player-container {
+      position: relative;
+      background: #020617;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      min-height: 420px;
+    }
+    video#videoPlayer {
+      width: 100%;
+      max-height: 440px;
+      background: #000;
+      display: block;
+      border-radius: 8px;
+    }
+    .player-meta {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+    .player-controls-bar {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    /* Floating Reactions Canvas */
+    .reaction-overlay {
+      position: absolute;
+      bottom: 70px;
+      right: 20px;
+      pointer-events: none;
+      width: 160px;
+      height: 280px;
+      overflow: hidden;
+      z-index: 20;
+    }
+    .floating-emoji {
+      position: absolute;
+      bottom: 0;
+      right: 20px;
+      font-size: 2.2rem;
+      animation: floatUp 2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      opacity: 1;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.6); opacity: 1; }
+      100% { transform: translateY(-250px) scale(1.4); opacity: 0; }
+    }
+
+    /* Banners */
+    .alert-banner {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .alert-banner.warning {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--warning);
+      color: #fbbf24;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .alert-banner.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #f87171;
+      display: none;
+    }
+
+    /* Chat Panel */
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      height: 640px;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0f172a;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+    }
+    .chat-bubble {
+      background: #1e293b;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+    .chat-bubble .sender {
+      font-weight: 700;
+      color: #818cf8;
+      margin-bottom: 2px;
+    }
+    .chat-bubble .time {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+    .reaction-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      justify-content: space-between;
+    }
+    .btn-react {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      font-size: 1.25rem;
+      padding: 6px 10px;
+      flex: 1;
+      border-radius: 6px;
+    }
+    .btn-react:hover {
+      background: #334155;
+      transform: translateY(-2px);
+    }
+
+    /* Forms & Grids */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .telemetry-item {
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+    }
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .telemetry-val {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <span>⚡ WatchParty Live</span>
+      <span id="roomStatusBadge" class="badge badge-primary">IDLE</span>
+      <span id="roleIndicatorBadge" class="badge badge-warning">NO ROOM</span>
+    </div>
+
+    <div class="user-bar">
+      <div class="form-group">
+        <label>Active User</label>
+        <span id="activeUserLabel" style="font-weight: 700; color: #818cf8; font-size: 0.85rem;">Not logged in</span>
+      </div>
+
+      <div class="form-group">
+        <label>Subscription</label>
+        <span id="subStatusBadge" class="badge badge-warning">SIGNED OUT</span>
+      </div>
+
+      <div class="form-group">
+        <label>Device ID</label>
+        <input type="text" id="deviceIdInput" value="dev_tab_01" style="width: 120px;" onchange="onDeviceIdChanged()" />
+      </div>
+
+      <button id="authButton" onclick="openAuthModal()" class="btn-secondary">Log in</button>
+      <button id="leaveRoomBtn" onclick="leaveRoom()" class="btn-danger" style="display: none;">🚪 Leave Room</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Video Player & Room Actions -->
+    <div>
+      <!-- 30s Grace Period Alert -->
+      <div id="graceAlert" class="alert-banner warning">
+        <span>⚠️ Host Disconnected! Playback paused. Grace period active: <strong id="graceTimer">30s</strong> remaining</span>
+      </div>
+
+      <!-- Room Terminated Alert -->
+      <div id="terminatedAlert" class="alert-banner danger">
+        🚨 <strong>Room Terminated:</strong> Host failed to reconnect within 30 seconds grace period. Room has been closed and participants notified.
+      </div>
+
+      <!-- Video Player Canvas with HTML5 Video Element -->
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <div class="player-container">
+          <div class="player-meta">
+            <span id="contentBadge" class="badge badge-primary">sample.mp4</span>
+            <span id="driftBadge" class="badge badge-success">IN SYNC (0ms)</span>
+            <span id="fencingBadge" class="badge badge-primary">EPOCH 1</span>
+            <span id="controlsAuthorityBadge" class="badge badge-warning">PARTICIPANT (SYNC ONLY)</span>
+          </div>
+
+          <!-- HTML5 Video Player -->
+          <video id="videoPlayer" src="sample.mp4" playsinline preload="auto"></video>
+
+          <!-- Floating reactions overlay -->
+          <div id="reactionOverlay" class="reaction-overlay"></div>
+
+          <!-- Player Controls Bar -->
+          <div class="player-controls-bar">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button id="btnPlay" onclick="sendPlaybackCommand('PLAY')" title="Host Primary Only">▶ Play</button>
+              <button id="btnPause" onclick="sendPlaybackCommand('PAUSE')" title="Host Primary Only">⏸ Pause</button>
+              <button id="btnSkipBack" onclick="skipRelative(-10)" title="Skip backward 10s (Host Primary Only)">⏪ -10s</button>
+              <button id="btnSkipForward" onclick="skipRelative(10)" title="Skip forward 10s (Host Primary Only)">⏩ +10s</button>
+              <button id="btnSync" onclick="syncLocalPlayerToHost()" class="btn-success" title="Available to all users">🔄 Sync</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="timecodeDisplay" style="font-family: monospace; font-size: 0.85rem;">00:00.0 / 00:00.0</span>
+              <select id="rateSelect" onchange="changePlaybackRate()" style="width: 80px;" title="Host Primary Only">
+                <option value="0.75">0.75x</option>
+                <option value="1.0" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2.0">2.0x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback Telemetry & Sync Math -->
+      <div class="card">
+        <div class="card-title">
+          <span>📡 Sync Engine Telemetry (&lt;500ms p95 Drift Model)</span>
+          <button onclick="sendNtpPing()" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;">⚡ NTP Ping</button>
+        </div>
+        <div class="telemetry-grid">
+          <div class="telemetry-item">
+            <div class="telemetry-label">Authoritative Target</div>
+            <div id="targetOffsetVal" class="telemetry-val">0.000s</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Local Video Time</div>
+            <div id="localTimeVal" class="telemetry-val">0.000s</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Current Drift Delta</div>
+            <div id="driftDeltaVal" class="telemetry-val">0 ms</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">NTP RTT</div>
+            <div id="ntpVal" class="telemetry-val">-- ms</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Primary Controller</div>
+            <div id="hostDeviceVal" class="telemetry-val" style="font-size: 0.85rem;">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Join with an Invitation Link -->
+      <div class="card join-card">
+        <div class="card-title">
+          <span>Join with an Invitation</span>
+          <span id="inviteStatusBadge" class="badge badge-warning">Paste Link</span>
+        </div>
+        <label for="inviteLinkInput">Invitation link or Room ID</label>
+        <div class="join-row">
+          <input
+            type="text"
+            id="inviteLinkInput"
+            placeholder="http://localhost:8080/?roomId=rm_...&token=inv_..."
+            oninput="previewInviteLink()"
+            onkeydown="if(event.key==='Enter') joinFromInviteLink()"
+          />
+          <button id="joinInviteButton" onclick="joinFromInviteLink()">Join Watch Party</button>
+        </div>
+        <div id="inviteLinkHint" class="join-hint">
+          Paste the complete link from the host. Unsubscribed and Subscribed users can join permitted rooms.
+        </div>
+        <div id="inviteLinkMessage" class="form-message"></div>
+      </div>
+
+      <!-- Room Management & Title Selection (Visible only to Creator) -->
+      <div class="card" id="roomManagementCard">
+        <div class="card-title">Room Management & Content Selection</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Choose Content / Stream Mode (Repo Videos)</label>
+            <select id="titleSelector" onchange="handleTitleSelection()">
+              <option value="sample.mp4" data-type="VOD" data-title="Big Buck Bunny (sample.mp4)">🎬 Big Buck Bunny (VOD - 74MB)</option>
+              <option value="10min.mp4" data-type="VOD" data-title="10-Minute Video (10min.mp4)">🎥 10-Minute Video (VOD - 30MB)</option>
+              <option value="live_sample.mp4" data-type="LIVE" data-title="Championship Match (LIVE Stream)">🔴 Championship Match (LIVE - sample.mp4)</option>
+              <option value="live_10min.mp4" data-type="LIVE" data-title="10-Minute Broadcast (LIVE Stream)">🔴 10-Minute Broadcast (LIVE - 10min.mp4)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Room Title</label>
+            <input type="text" id="roomTitleInput" value="Big Buck Bunny Watch Party" />
+          </div>
+          <div class="form-group">
+            <label>Active Room ID</label>
+            <input type="text" id="activeRoomIdInput" placeholder="rm_..." />
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button id="createRoomButton" onclick="createRoom()">🚀 Create Room (Subscribed)</button>
+          <button onclick="switchPrimaryDevice()" class="btn-secondary">🔄 Switch Primary Device</button>
+          <button onclick="fetchAdminTelemetry()" class="btn-secondary">📊 Admin Telemetry</button>
+          <button onclick="fetchActiveRooms()" class="btn-secondary">📋 Active Rooms</button>
+        </div>
+
+        <!-- SMS Invite Generator -->
+        <div class="form-group" style="margin-top: 10px;">
+          <label>Send Invites (Phone Numbers or Dummy Usernames)</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="invitePhoneInput" value="jamie, sam, +14155552671" placeholder="e.g. jamie, sam, 9876543210" style="flex: 1;" />
+            <button onclick="sendInvites()" class="btn-secondary">Send Invites</button>
+          </div>
+          <div id="inviteLinksBox" style="font-size: 0.8rem; color: #818cf8; margin-top: 6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Real-Time Chat & Floating Reactions -->
+    <div>
+      <div class="card chat-panel">
+        <div class="card-title">
+          <span>💬 Live Room Chat</span>
+          <span id="chatUsersCount" class="badge badge-primary">0 Users</span>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-bubble" style="background: rgba(99,102,241,0.1); border: 1px solid var(--accent); color: #c7d2fe;">
+            <em>ℹ️ Real-time Watch Party Chat & Floating Reactions Active</em>
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; display: flex; gap: 6px;">
+          <input type="text" id="chatInput" placeholder="Type a message..." style="flex: 1;" onkeydown="if(event.key==='Enter') sendChatMessage()" />
+          <button onclick="sendChatMessage()">Send</button>
+        </div>
+
+        <!-- Reaction Buttons with 100ms Client Batching -->
+        <div class="reaction-bar">
+          <button class="btn-react" onclick="queueReaction('HEART')">❤️</button>
+          <button class="btn-react" onclick="queueReaction('LAUGH')">😂</button>
+          <button class="btn-react" onclick="queueReaction('FIRE')">🔥</button>
+          <button class="btn-react" onclick="queueReaction('CLAP')">👏</button>
+          <button class="btn-react" onclick="queueReaction('SURPRISE')">😮</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sign Up / Login Modal -->
+  <div id="authModal" class="modal">
+    <div class="modal-content">
+      <div class="card-title" style="margin-bottom: 16px;">
+        <span id="authModalTitle">Log in to WatchParty</span>
+        <button id="authModalClose" onclick="closeAuthModal()" class="btn-secondary" style="padding: 2px 8px;">✕</button>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+        <button id="tabLogin" onclick="switchAuthTab('LOGIN')" style="flex: 1;">Log In</button>
+        <button id="tabSignup" onclick="switchAuthTab('SIGNUP')" class="btn-secondary" style="flex: 1;">Sign Up</button>
+      </div>
+
+      <div id="loginFormSection">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label>Mobile Number or Username</label>
+          <input type="text" id="loginPhoneInput" value="jamie" placeholder="e.g. jamie, sam, +14155552671" onkeydown="if(event.key==='Enter') performLogin()" />
+        </div>
+        <button id="loginButton" onclick="performLogin()" style="width: 100%;">Log in</button>
+        <div id="pendingInviteNotice" class="auth-hint hidden"></div>
+      </div>
+
+      <div id="signupFormSection" style="display: none;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label>Full Name</label>
+          <input type="text" id="signupNameInput" value="Jamie Chen" placeholder="e.g. Jamie Chen" />
+        </div>
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label>Mobile Number or Dummy Username</label>
+          <input type="text" id="signupPhoneInput" value="jamie" placeholder="e.g. jamie, 9876543210" />
+        </div>
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label>Subscription Status (Testing Entitlement)</label>
+          <select id="signupSubSelect">
+            <option value="SUBSCRIBED">SUBSCRIBED (Host & Create Allowed)</option>
+            <option value="UNSUBSCRIBED">UNSUBSCRIBED (Participant Only)</option>
+          </select>
+        </div>
+        <button onclick="performSignup()" style="width: 100%;">Sign Up & Create Account</button>
+      </div>
+      <div id="authMessage" class="form-message"></div>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="card-title" style="margin-bottom: 12px;">
+        <span id="adminModalTitle">Admin Telemetry</span>
+        <button onclick="closeAdminModal()" class="btn-secondary" style="padding: 2px 8px;">✕</button>
+      </div>
+      <div id="adminModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const CORE_URL = 'http://localhost:8080';
+    const WS_BASE_URL = 'ws://localhost:8081';
+
+    // Current Session State
+    let currentUser = null;
+    let pendingInvite = null;
+
+    let currentRoomId = '';
+    let currentContentId = 'sample.mp4';
+    let roomHostUserId = '';
+    let currentPrimaryDevice = '';
+    let isHostPrimary = false;
+
+    let ws = null;
+    let targetOffset = 0.0;
+    let anchorEpoch = Date.now();
+    let playbackState = 'PAUSED';
+    let playbackRate = 1.0;
+    let sequenceNumber = 0;
+    let ownershipEpoch = 1;
+    let graceCountdownInterval = null;
+
+    // Reaction batch buffer (100ms window)
+    let reactionQueue = {};
+    let reactionFlushTimer = null;
+
+    const videoEl = document.getElementById('videoPlayer');
+
+    function initDeviceId() {
+      let savedDeviceId = sessionStorage.getItem('watchparty.deviceId');
+      if (!savedDeviceId) {
+        const randomHex = Math.random().toString(16).substring(2, 6);
+        savedDeviceId = 'dev_tab_' + randomHex;
+        sessionStorage.setItem('watchparty.deviceId', savedDeviceId);
+      }
+      document.getElementById('deviceIdInput').value = savedDeviceId;
+    }
+
+    function onDeviceIdChanged() {
+      const val = document.getElementById('deviceIdInput').value.trim();
+      if (val) {
+        sessionStorage.setItem('watchparty.deviceId', val);
+      }
+      updateHostAuthorityState();
+    }
+
+    // Parse URL on startup
+    const invitationParams = new URLSearchParams(window.location.search);
+    const invitedRoomId = invitationParams.get('roomId');
+    const invitedToken = invitationParams.get('token');
+    if (invitedRoomId) {
+      const currentInviteUrl = window.location.href;
+      document.getElementById('inviteLinkInput').value = currentInviteUrl;
+      applyInvite({ roomId: invitedRoomId, inviteToken: invitedToken || null, url: currentInviteUrl });
+    }
+
+    initDeviceId();
+    restoreSession();
+    updateUserUI();
+    updatePlayerControls();
+
+    function openAuthModal(force = false) {
+      clearMessage('authMessage');
+      document.getElementById('authModalTitle').innerText = pendingInvite ? 'Log in to accept invitation' : 'Log in to WatchParty';
+      document.getElementById('authModalClose').classList.toggle('hidden', force);
+      const pendingNotice = document.getElementById('pendingInviteNotice');
+      if (pendingInvite) {
+        pendingNotice.innerText = `After login, you will join room ${pendingInvite.roomId}.`;
+        pendingNotice.classList.remove('hidden');
+      } else {
+        pendingNotice.classList.add('hidden');
+      }
+      document.getElementById('authModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('loginPhoneInput').focus(), 0);
+    }
+
+    function closeAuthModal() {
+      if (!currentUser && pendingInvite) return;
+      document.getElementById('authModal').style.display = 'none';
+    }
+
+    function switchAuthTab(tab) {
+      if (tab === 'LOGIN') {
+        document.getElementById('loginFormSection').style.display = 'block';
+        document.getElementById('signupFormSection').style.display = 'none';
+        document.getElementById('tabLogin').className = '';
+        document.getElementById('tabSignup').className = 'btn-secondary';
+      } else {
+        document.getElementById('loginFormSection').style.display = 'none';
+        document.getElementById('signupFormSection').style.display = 'block';
+        document.getElementById('tabLogin').className = 'btn-secondary';
+        document.getElementById('tabSignup').className = '';
+      }
+    }
+
+    async function performSignup() {
+      const fullName = document.getElementById('signupNameInput').value.trim();
+      const phoneNumber = document.getElementById('signupPhoneInput').value.trim();
+      const subscriptionStatus = document.getElementById('signupSubSelect').value;
+
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/auth/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fullName, phoneNumber, subscriptionStatus })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Signup failed');
+
+        currentUser = data;
+        persistSession();
+        updateUserUI();
+        updateHostAuthorityState();
+        closeAuthModal();
+        await continuePendingInvite();
+      } catch (e) {
+        setMessage('authMessage', e.message, 'error');
+      }
+    }
+
+    async function performLogin() {
+      const phoneNumber = document.getElementById('loginPhoneInput').value.trim();
+      if (!phoneNumber) {
+        setMessage('authMessage', 'Enter mobile number or username.', 'error');
+        return;
+      }
+
+      try {
+        setButtonLoading('loginButton', true, 'Logging in...');
+        const res = await fetch(`${CORE_URL}/api/v1/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneNumber })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Login failed');
+
+        currentUser = data;
+        persistSession();
+        updateUserUI();
+        updateHostAuthorityState();
+        closeAuthModal();
+        await continuePendingInvite();
+      } catch (e) {
+        setMessage('authMessage', e.message, 'error');
+      } finally {
+        setButtonLoading('loginButton', false, 'Log in');
+      }
+    }
+
+    function updateUserUI() {
+      const activeUserLabel = document.getElementById('activeUserLabel');
+      const subBadge = document.getElementById('subStatusBadge');
+      const authButton = document.getElementById('authButton');
+      const createButton = document.getElementById('createRoomButton');
+      if (!currentUser) {
+        activeUserLabel.innerText = 'Not logged in';
+        subBadge.innerText = 'SIGNED OUT';
+        subBadge.className = 'badge badge-warning';
+        authButton.innerText = 'Log in';
+        if (createButton) createButton.disabled = true;
+      } else {
+        activeUserLabel.innerText = `${currentUser.fullName} (${currentUser.phoneNumber})`;
+        subBadge.innerText = currentUser.subscriptionStatus;
+        subBadge.className = currentUser.subscriptionStatus === 'SUBSCRIBED' ? 'badge badge-success' : 'badge badge-primary';
+        authButton.innerText = 'Switch account';
+        if (createButton) createButton.disabled = currentUser.subscriptionStatus !== 'SUBSCRIBED';
+      }
+      updateHostAuthorityState();
+    }
+
+    function persistSession() {
+      sessionStorage.setItem('watchparty.user', JSON.stringify(currentUser));
+    }
+
+    function restoreSession() {
+      try {
+        const saved = sessionStorage.getItem('watchparty.user');
+        currentUser = saved ? JSON.parse(saved) : null;
+      } catch {
+        currentUser = null;
+      }
+    }
+
+    function parseInviteLink(rawValue) {
+      const value = rawValue.trim();
+      if (!value) throw new Error('Enter a Room ID or paste an invitation link.');
+
+      // Direct Room ID without URL formatting (e.g. rm_123456)
+      if (!value.includes('?') && !value.includes('/') && !value.startsWith('http')) {
+        return { roomId: value, inviteToken: null, url: value };
+      }
+
+      let url;
+      try {
+        url = new URL(value, window.location.origin);
+      } catch {
+        return { roomId: value, inviteToken: null, url: value };
+      }
+      const roomId = url.searchParams.get('roomId') || value;
+      const inviteToken = url.searchParams.get('token') || null;
+      if (!roomId) {
+        throw new Error('Please enter a valid Room ID or invitation link.');
+      }
+      return { roomId, inviteToken, url: value };
+    }
+
+    function clearAlertBanners() {
+      const termBanner = document.getElementById('terminatedAlert');
+      if (termBanner) {
+        termBanner.style.display = 'none';
+        termBanner.innerHTML = '';
+      }
+      const graceBanner = document.getElementById('graceAlert');
+      if (graceBanner) {
+        graceBanner.style.display = 'none';
+      }
+      if (graceCountdownInterval) {
+        clearInterval(graceCountdownInterval);
+        graceCountdownInterval = null;
+      }
+    }
+
+    function previewInviteLink() {
+      clearMessage('inviteLinkMessage');
+      const rawValue = document.getElementById('inviteLinkInput').value;
+      if (!rawValue.trim()) {
+        document.getElementById('inviteStatusBadge').innerText = 'Paste Link';
+        document.getElementById('inviteStatusBadge').className = 'badge badge-warning';
+        return;
+      }
+      try {
+        applyInvite(parseInviteLink(rawValue));
+      } catch (error) {
+        document.getElementById('inviteStatusBadge').innerText = 'Invalid';
+        document.getElementById('inviteStatusBadge').className = 'badge badge-danger';
+        document.getElementById('inviteLinkHint').innerText = error.message;
+      }
+    }
+
+    function applyInvite(invite) {
+      clearAlertBanners();
+      pendingInvite = invite;
+      document.getElementById('activeRoomIdInput').value = invite.roomId;
+      document.getElementById('inviteStatusBadge').innerText = 'Ready';
+      document.getElementById('inviteStatusBadge').className = 'badge badge-success';
+      document.getElementById('inviteLinkHint').innerText = `Invitation detected for room ${invite.roomId}.`;
+    }
+
+    async function joinFromInviteLink() {
+      clearAlertBanners();
+      clearMessage('inviteLinkMessage');
+      try {
+        applyInvite(parseInviteLink(document.getElementById('inviteLinkInput').value));
+      } catch (error) {
+        setMessage('inviteLinkMessage', error.message, 'error');
+        return;
+      }
+      if (!currentUser) {
+        openAuthModal(true);
+        return;
+      }
+      await joinRoom(pendingInvite);
+    }
+
+    async function continuePendingInvite() {
+      if (pendingInvite) {
+        await joinRoom(pendingInvite);
+      }
+    }
+
+    function requireLogin() {
+      if (currentUser) return true;
+      openAuthModal(true);
+      return false;
+    }
+
+    function setMessage(elementId, message, type) {
+      const element = document.getElementById(elementId);
+      element.innerText = message;
+      element.className = `form-message ${type}`;
+    }
+
+    function clearMessage(elementId) {
+      const element = document.getElementById(elementId);
+      element.innerText = '';
+      element.className = 'form-message';
+    }
+
+    function setButtonLoading(elementId, loading, label) {
+      const button = document.getElementById(elementId);
+      button.disabled = loading;
+      button.innerText = label;
+    }
+
+    function handleTitleSelection() {
+      const select = document.getElementById('titleSelector');
+      const opt = select.options[select.selectedIndex];
+      const contentId = opt.value;
+      const title = opt.getAttribute('data-title');
+      currentContentId = contentId;
+      document.getElementById('roomTitleInput').value = `${title} Watch Party`;
+
+      const videoFile = contentId.startsWith('live_') ? contentId.replace('live_', '') : contentId;
+      videoEl.src = videoFile;
+      document.getElementById('contentBadge').innerText = contentId;
+      updatePlayerControls();
+    }
+
+    // Evaluate host primary playback authority and card visibility
+    function updateHostAuthorityState() {
+      const currentDeviceId = document.getElementById('deviceIdInput').value.trim();
+      const isCreator = Boolean(currentUser && roomHostUserId && currentUser.userId === roomHostUserId);
+      isHostPrimary = isCreator && currentDeviceId && currentDeviceId === currentPrimaryDevice;
+
+      const roleBadge = document.getElementById('roleIndicatorBadge');
+      const authBadge = document.getElementById('controlsAuthorityBadge');
+      const roomManagementCard = document.getElementById('roomManagementCard');
+
+      if (!currentRoomId) {
+        roleBadge.innerText = 'NO ROOM';
+        roleBadge.className = 'badge badge-warning';
+        authBadge.innerText = 'NO ROOM';
+        authBadge.className = 'badge badge-warning';
+        // When not in a room, show Room Management/Creation only if logged in as SUBSCRIBED creator
+        if (roomManagementCard) {
+          roomManagementCard.style.display = (currentUser && currentUser.subscriptionStatus === 'SUBSCRIBED') ? 'block' : 'none';
+        }
+      } else if (isHostPrimary) {
+        roleBadge.innerText = '👑 HOST (PRIMARY)';
+        roleBadge.className = 'badge badge-success';
+        authBadge.innerText = '👑 HOST CONTROLLER (PRIMARY)';
+        authBadge.className = 'badge badge-success';
+        if (roomManagementCard) {
+          roomManagementCard.style.display = 'block';
+        }
+      } else if (isCreator) {
+        roleBadge.innerText = '📱 HOST (SECONDARY)';
+        roleBadge.className = 'badge badge-primary';
+        authBadge.innerText = '📱 HOST (SECONDARY COMPANION)';
+        authBadge.className = 'badge badge-primary';
+        if (roomManagementCard) {
+          roomManagementCard.style.display = 'block';
+        }
+      } else {
+        roleBadge.innerText = '👀 PARTICIPANT';
+        roleBadge.className = 'badge badge-primary';
+        authBadge.innerText = '👀 PARTICIPANT (SYNC ONLY)';
+        authBadge.className = 'badge badge-warning';
+        // Participants never see the Room Management & Content Selection panel
+        if (roomManagementCard) {
+          roomManagementCard.style.display = 'none';
+        }
+      }
+
+      updatePlayerControls();
+    }
+
+    function updatePlayerControls() {
+      const btnPlay = document.getElementById('btnPlay');
+      const btnPause = document.getElementById('btnPause');
+      const btnSkipBack = document.getElementById('btnSkipBack');
+      const btnSkipForward = document.getElementById('btnSkipForward');
+      const rateSelect = document.getElementById('rateSelect');
+      const btnSync = document.getElementById('btnSync');
+
+      const isLive = Boolean(currentContentId && currentContentId.startsWith('live_'));
+
+      if (btnSync) {
+        btnSync.disabled = false;
+        btnSync.innerText = isLive ? '🔄 Sync to Live' : '🔄 Sync';
+      }
+
+      if (isLive) {
+        if (btnPlay) btnPlay.style.display = 'none';
+        if (btnPause) btnPause.style.display = 'none';
+        if (btnSkipBack) btnSkipBack.style.display = 'none';
+        if (btnSkipForward) btnSkipForward.style.display = 'none';
+        if (rateSelect) rateSelect.style.display = 'none';
+        const authBadge = document.getElementById('controlsAuthorityBadge');
+        if (authBadge && currentRoomId) {
+          authBadge.innerText = '🔴 LIVE BROADCAST (SYNC ONLY)';
+          authBadge.className = 'badge badge-danger';
+        }
+        return;
+      }
+
+      if (btnPlay) btnPlay.style.display = 'inline-block';
+      if (btnPause) btnPause.style.display = 'inline-block';
+      if (btnSkipBack) btnSkipBack.style.display = 'inline-block';
+      if (btnSkipForward) btnSkipForward.style.display = 'inline-block';
+      if (rateSelect) rateSelect.style.display = 'inline-block';
+
+      const controlsEnabled = Boolean(isHostPrimary);
+      if (btnPlay) btnPlay.disabled = !controlsEnabled;
+      if (btnPause) btnPause.disabled = !controlsEnabled;
+      if (btnSkipBack) btnSkipBack.disabled = !controlsEnabled;
+      if (btnSkipForward) btnSkipForward.disabled = !controlsEnabled;
+      if (rateSelect) rateSelect.disabled = !controlsEnabled;
+    }
+
+    async function createRoom() {
+      if (!requireLogin()) return;
+      clearAlertBanners();
+      const contentId = document.getElementById('titleSelector').value;
+      const title = document.getElementById('roomTitleInput').value;
+
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/rooms`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-User-Id': currentUser.userId },
+          body: JSON.stringify({ contentId, title, maxParticipants: 100 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to create room');
+
+        currentRoomId = data.roomId;
+        currentContentId = data.contentId;
+        roomHostUserId = data.hostUserId;
+        document.getElementById('activeRoomIdInput').value = currentRoomId;
+        document.getElementById('contentBadge').innerText = data.title;
+        document.getElementById('roomStatusBadge').innerText = 'ACTIVE';
+        document.getElementById('roomStatusBadge').className = 'badge badge-success';
+        document.getElementById('leaveRoomBtn').style.display = 'inline-block';
+
+        // Immediately start live stream on room creation
+        if (currentContentId && currentContentId.startsWith('live_')) {
+          playbackState = 'PLAYING';
+          anchorEpoch = Date.now();
+          targetOffset = 0.0;
+          const videoFile = currentContentId.replace('live_', '');
+          videoEl.src = videoFile;
+          const p = videoEl.play();
+          if (p !== undefined) {
+            p.catch(e => {
+              videoEl.muted = true;
+              videoEl.play().catch(err => {});
+            });
+          }
+        }
+
+        alert(`Room Created: ${currentRoomId}\nCreator is Host. Joining as Primary Host...`);
+        await joinRoom();
+      } catch (e) {
+        alert(`Room Creation Error: ${e.message}`);
+      }
+    }
+
+    async function joinRoom(invite = pendingInvite) {
+      if (!requireLogin()) return;
+      clearMessage('inviteLinkMessage');
+      clearAlertBanners();
+      const roomId = invite?.roomId || document.getElementById('activeRoomIdInput').value.trim();
+      if (!roomId) return alert('Enter Room ID');
+      currentRoomId = roomId;
+
+      const deviceId = document.getElementById('deviceIdInput').value;
+      const inviteToken = invite?.inviteToken || null;
+
+      try {
+        setButtonLoading('joinInviteButton', true, 'Joining...');
+        const res = await fetch(`${CORE_URL}/api/v1/rooms/${roomId}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-User-Id': currentUser.userId },
+          body: JSON.stringify({ deviceId, inviteToken })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to join room');
+
+        document.getElementById('leaveRoomBtn').style.display = 'inline-block';
+        connectWebSocket(roomId, data.ticket);
+        pendingInvite = null;
+        setMessage('inviteLinkMessage', `Joined room ${roomId}. Connecting to the watch party...`, 'success');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {
+        setMessage('inviteLinkMessage', e.message, 'error');
+      } finally {
+        setButtonLoading('joinInviteButton', false, 'Join Watch Party');
+      }
+    }
+
+    async function leaveRoom() {
+      if (!currentRoomId || !currentUser) return;
+      const deviceId = document.getElementById('deviceIdInput').value;
+      const leavingRoomId = currentRoomId;
+      try {
+        await fetch(`${CORE_URL}/api/v1/rooms/${leavingRoomId}/leave?deviceId=${encodeURIComponent(deviceId)}`, {
+          method: 'POST',
+          headers: { 'X-User-Id': currentUser.userId }
+        });
+      } catch (e) {
+        console.error('Leave error:', e);
+      }
+
+      if (ws) { ws.close(); ws = null; }
+      currentRoomId = '';
+      roomHostUserId = '';
+      currentPrimaryDevice = '';
+      isHostPrimary = false;
+
+      // Stop and reset local video playback completely
+      playbackState = 'PAUSED';
+      videoEl.pause();
+      videoEl.currentTime = 0;
+      targetOffset = 0.0;
+
+      // Hide all alert banners on willful leave
+      clearAlertBanners();
+
+      // Reset Telemetry displays
+      document.getElementById('targetOffsetVal').innerText = '0.000s';
+      document.getElementById('localTimeVal').innerText = '0.000s';
+      document.getElementById('driftDeltaVal').innerText = '0 ms';
+      document.getElementById('hostDeviceVal').innerText = '--';
+      document.getElementById('driftBadge').className = 'badge badge-primary';
+      document.getElementById('driftBadge').innerText = 'IDLE';
+
+      document.getElementById('roomStatusBadge').innerText = 'IDLE';
+      document.getElementById('roomStatusBadge').className = 'badge badge-primary';
+      document.getElementById('leaveRoomBtn').style.display = 'none';
+
+      clearMessage('inviteLinkMessage');
+      updateHostAuthorityState();
+      updatePlayerControls();
+      alert('You left the room.');
+    }
+
+    function connectWebSocket(roomId, ticket) {
+      if (ws) { ws.close(); }
+      const url = `${WS_BASE_URL}/ws/room/${roomId}?ticket=${ticket}`;
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        console.log('Connected to WS Gateway:', url);
+        clearAlertBanners();
+        document.getElementById('roomStatusBadge').innerText = 'CONNECTED';
+        document.getElementById('roomStatusBadge').className = 'badge badge-success';
+        clearMessage('inviteLinkMessage');
+        sendNtpPing();
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const env = JSON.parse(event.data);
+          handleIncomingEvent(env);
+        } catch (e) {
+          console.error('Failed to parse frame:', e);
+        }
+      };
+
+      ws.onclose = (event) => {
+        console.log('WebSocket closed:', event);
+        document.getElementById('roomStatusBadge').innerText = 'DISCONNECTED';
+        document.getElementById('roomStatusBadge').className = 'badge badge-danger';
+      };
+    }
+
+    function handleIncomingEvent(env) {
+      const { type, payload } = env;
+
+      if (type === 'ROOM_HYDRATE') {
+        clearMessage('inviteLinkMessage');
+        clearAlertBanners();
+        playbackState = payload.playbackState;
+        targetOffset = payload.anchorOffset || 0.0;
+        anchorEpoch = payload.anchorEpoch || Date.now();
+        playbackRate = payload.playbackRate || 1.0;
+        const rateSelectEl = document.getElementById('rateSelect');
+        if (rateSelectEl) {
+          rateSelectEl.value = String(playbackRate);
+        }
+        ownershipEpoch = payload.ownershipEpoch || 1;
+        currentPrimaryDevice = payload.primaryDeviceId;
+        roomHostUserId = payload.hostUserId;
+
+        document.getElementById('fencingBadge').innerText = `EPOCH ${ownershipEpoch}`;
+        document.getElementById('hostDeviceVal').innerText = `${payload.hostUserId} (${currentPrimaryDevice})`;
+        currentContentId = payload.contentId || 'sample.mp4';
+        document.getElementById('contentBadge').innerText = currentContentId;
+        document.getElementById('chatUsersCount').innerText = `${payload.activeUsersCount} Users`;
+
+        const videoFile = currentContentId.startsWith('live_') ? currentContentId.replace('live_', '') : currentContentId;
+        if (!videoEl.src || !videoEl.src.endsWith(videoFile)) {
+          videoEl.src = videoFile;
+        }
+
+        updateHostAuthorityState();
+
+        const computeTarget = () => {
+          if (playbackState === 'PLAYING') {
+            const elapsed = (Date.now() - anchorEpoch) / 1000.0;
+            return Math.max(0, targetOffset + (elapsed * playbackRate));
+          }
+          return Math.max(0, targetOffset);
+        };
+
+        const applyTargetToPlayer = () => {
+          const target = computeTarget();
+          videoEl.currentTime = target;
+          videoEl.playbackRate = playbackRate;
+          if (playbackState === 'PLAYING') {
+            const playPromise = videoEl.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(e => {
+                videoEl.muted = true;
+                videoEl.play().catch(err => {});
+              });
+            }
+          } else {
+            videoEl.pause();
+          }
+        };
+
+        if (videoEl.readyState >= 1) {
+          applyTargetToPlayer();
+        } else {
+          videoEl.addEventListener('loadedmetadata', applyTargetToPlayer, { once: true });
+          videoEl.addEventListener('canplay', applyTargetToPlayer, { once: true });
+        }
+      }
+
+      if (type === 'SYNC_STATE') {
+        clearAlertBanners();
+        playbackState = payload.playbackState;
+        targetOffset = payload.anchorOffset;
+        anchorEpoch = payload.anchorEpoch;
+        playbackRate = payload.playbackRate || 1.0;
+        const rateSelectEl = document.getElementById('rateSelect');
+        if (rateSelectEl) {
+          rateSelectEl.value = String(playbackRate);
+        }
+        sequenceNumber = payload.sequenceNumber;
+        ownershipEpoch = payload.ownershipEpoch;
+        currentPrimaryDevice = payload.primaryDeviceId;
+        roomHostUserId = payload.hostUserId;
+
+        document.getElementById('fencingBadge').innerText = `EPOCH ${ownershipEpoch}`;
+        document.getElementById('hostDeviceVal').innerText = `${payload.hostUserId} (${currentPrimaryDevice})`;
+
+        updateHostAuthorityState();
+
+        if (playbackState === 'PLAYING') {
+          const now = Date.now();
+          const elapsed = (now - anchorEpoch) / 1000.0;
+          const target = Math.max(0, targetOffset + (elapsed * playbackRate));
+          videoEl.currentTime = target;
+          videoEl.playbackRate = playbackRate;
+
+          const playPromise = videoEl.play();
+          if (playPromise !== undefined) {
+            playPromise.then(() => {
+              console.log('Sync play triggered successfully at:', target);
+            }).catch(e => {
+              console.warn('Autoplay policy caught on sync. Muting to allow playback:', e);
+              videoEl.muted = true;
+              videoEl.play().catch(err => console.log('Muted play caught:', err));
+            });
+          }
+        } else {
+          videoEl.pause();
+          videoEl.currentTime = targetOffset;
+        }
+      }
+
+      if (type === 'HOST_UPDATED') {
+        clearAlertBanners();
+        playbackState = 'PAUSED';
+        videoEl.pause();
+        currentPrimaryDevice = payload.primaryDeviceId;
+        ownershipEpoch = payload.ownershipEpoch;
+        document.getElementById('fencingBadge').innerText = `EPOCH ${ownershipEpoch}`;
+        document.getElementById('hostDeviceVal').innerText = `${payload.hostUserId} (${currentPrimaryDevice})`;
+        updateHostAuthorityState();
+        updatePlayerControls();
+
+        // 3-second stabilization period after ownership transfer
+        const btnPlay = document.getElementById('btnPlay');
+        if (btnPlay && isHostPrimary) {
+          btnPlay.disabled = true;
+          btnPlay.innerText = '⏸ Pausing 3s (Stabilizing)';
+          setTimeout(() => {
+            btnPlay.disabled = false;
+            btnPlay.innerText = '▶ Play';
+          }, 3000);
+        }
+      }
+
+      if (type === 'HOST_DISCONNECTED') {
+        if (playbackState === 'TERMINATED') {
+          return;
+        }
+        playbackState = 'PAUSED_DISCONNECTED';
+        videoEl.pause();
+        startGraceCountdown(payload.gracePeriodSeconds || 30);
+      }
+
+      if (type === 'ROOM_TERMINATED') {
+        playbackState = 'TERMINATED';
+        videoEl.pause();
+        document.getElementById('graceAlert').style.display = 'none';
+        const termBanner = document.getElementById('terminatedAlert');
+        termBanner.innerHTML = `🚨 <strong>Room Ended:</strong> ${escapeHtml(payload.reason || 'Host left the watch party and the room has ended.')}`;
+        termBanner.style.display = 'block';
+        document.getElementById('roomStatusBadge').innerText = 'ENDED';
+        document.getElementById('roomStatusBadge').className = 'badge badge-danger';
+        document.getElementById('roleIndicatorBadge').innerText = 'ENDED';
+        document.getElementById('roleIndicatorBadge').className = 'badge badge-danger';
+        document.getElementById('leaveRoomBtn').style.display = 'none';
+        if (graceCountdownInterval) clearInterval(graceCountdownInterval);
+      }
+
+      if (type === 'CHAT_MESSAGE') {
+        appendChatMessage(payload.senderName, payload.text, payload.timestamp);
+      }
+
+      if (type === 'LIVE_REACTION') {
+        if (payload.reactions) {
+          payload.reactions.forEach(r => triggerFloatingEmoji(r.emoji, r.count));
+        }
+      }
+
+      if (type === 'NTP_PONG') {
+        const now = Date.now();
+        const rtt = (now - payload.clientSendEpoch) - (payload.serverSendEpoch - payload.serverReceiveEpoch);
+        document.getElementById('ntpVal').innerText = `${Math.round(rtt)} ms`;
+      }
+    }
+
+    function startGraceCountdown(seconds) {
+      document.getElementById('graceAlert').style.display = 'flex';
+      let remaining = seconds;
+      document.getElementById('graceTimer').innerText = `${remaining}s`;
+
+      if (graceCountdownInterval) clearInterval(graceCountdownInterval);
+      graceCountdownInterval = setInterval(() => {
+        remaining--;
+        document.getElementById('graceTimer').innerText = `${remaining}s`;
+        if (remaining <= 0) {
+          clearInterval(graceCountdownInterval);
+        }
+      }, 1000);
+    }
+
+    function sendPlaybackCommand(action, offset = null) {
+      if (!isHostPrimary) {
+        alert('Playback controls are restricted to the Host Primary Device.');
+        return;
+      }
+      if (!ws || ws.readyState !== WebSocket.OPEN) return alert('Not connected to watch party');
+      const sendOffset = offset !== null ? offset : videoEl.currentTime;
+      const now = Date.now();
+
+      // Immediate synchronous local player update on host click
+      if (action === 'PLAY' || action === 'SEEK_AND_PLAY') {
+        playbackState = 'PLAYING';
+        targetOffset = sendOffset;
+        anchorEpoch = now;
+        videoEl.currentTime = sendOffset;
+        videoEl.playbackRate = playbackRate;
+        const p = videoEl.play();
+        if (p !== undefined) {
+          p.catch(e => {
+            console.warn('Play error:', e);
+            videoEl.muted = true;
+            videoEl.play().catch(err => {});
+          });
+        }
+      } else if (action === 'PAUSE' || action === 'SEEK') {
+        playbackState = 'PAUSED';
+        targetOffset = sendOffset;
+        anchorEpoch = now;
+        videoEl.pause();
+        videoEl.currentTime = sendOffset;
+      }
+
+      const cmd = {
+        action: action,
+        anchorOffset: sendOffset,
+        playbackRate: playbackRate,
+        sequenceNumber: sequenceNumber + 1,
+        ownershipEpoch: ownershipEpoch
+      };
+
+      const envelope = {
+        type: 'PLAYBACK_COMMAND',
+        roomId: currentRoomId,
+        payload: cmd
+      };
+      ws.send(JSON.stringify(envelope));
+    }
+
+    function skipRelative(deltaSeconds) {
+      if (!isHostPrimary) {
+        alert('Playback controls are restricted to the Host Primary Device.');
+        return;
+      }
+      if (!currentRoomId || !ws || ws.readyState !== WebSocket.OPEN) {
+        return alert('Not connected to watch party');
+      }
+
+      const now = Date.now();
+      let currentPos = videoEl.currentTime;
+      if (playbackState === 'PLAYING') {
+        const elapsed = (now - anchorEpoch) / 1000.0;
+        currentPos = targetOffset + (elapsed * playbackRate);
+      }
+
+      let newTime = Math.max(0, currentPos + deltaSeconds);
+      if (videoEl.duration && !isNaN(videoEl.duration) && isFinite(videoEl.duration)) {
+        newTime = Math.min(videoEl.duration, newTime);
+      }
+
+      const action = (playbackState === 'PLAYING') ? 'SEEK_AND_PLAY' : 'SEEK';
+      sendPlaybackCommand(action, newTime);
+    }
+
+    function seekRelative(deltaSeconds) {
+      skipRelative(deltaSeconds);
+    }
+
+    function changePlaybackRate() {
+      const rate = parseFloat(document.getElementById('rateSelect').value);
+      playbackRate = rate;
+      sendPlaybackCommand('RATE_CHANGE', videoEl.currentTime);
+    }
+
+    // Universal local sync button available to all users
+    function syncLocalPlayerToHost() {
+      const now = Date.now();
+      let computedTarget = targetOffset;
+      if (playbackState === 'PLAYING') {
+        const elapsed = (now - anchorEpoch) / 1000.0;
+        computedTarget = targetOffset + (elapsed * playbackRate);
+      }
+      videoEl.currentTime = Math.max(0, computedTarget);
+      videoEl.playbackRate = playbackRate;
+      if (playbackState === 'PLAYING') {
+        videoEl.play().catch(e => console.log('Autoplay caught:', e));
+      } else {
+        videoEl.pause();
+      }
+      console.log(`Synced local player to authoritative target: ${computedTarget.toFixed(3)}s`);
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+      const envelope = {
+        type: 'CHAT_MESSAGE',
+        roomId: currentRoomId,
+        payload: { text, senderName: currentUser ? currentUser.fullName : 'Anonymous' }
+      };
+      ws.send(JSON.stringify(envelope));
+      input.value = '';
+    }
+
+    function appendChatMessage(sender, text, timestamp) {
+      const box = document.getElementById('chatMessages');
+      const timeStr = new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const el = document.createElement('div');
+      if (sender === 'System') {
+        el.className = 'chat-bubble';
+        el.style.background = 'rgba(99, 102, 241, 0.15)';
+        el.style.border = '1px solid rgba(99, 102, 241, 0.4)';
+        el.innerHTML = `<span class="sender" style="color: #a5b4fc;">📢 System Notification</span><span class="time">${timeStr}</span><div style="font-style: italic; color: #e0e7ff; margin-top: 2px;">${escapeHtml(text)}</div>`;
+      } else {
+        el.className = 'chat-bubble';
+        el.innerHTML = `<span class="sender">${escapeHtml(sender)}</span><span class="time">${timeStr}</span><div>${escapeHtml(text)}</div>`;
+      }
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function queueReaction(emoji) {
+      reactionQueue[emoji] = (reactionQueue[emoji] || 0) + 1;
+      triggerFloatingEmoji(emoji, 1);
+
+      if (!reactionFlushTimer) {
+        reactionFlushTimer = setTimeout(flushReactions, 100); // 100ms batch window
+      }
+    }
+
+    function flushReactions() {
+      if (!ws || ws.readyState !== WebSocket.OPEN || Object.keys(reactionQueue).length === 0) {
+        reactionQueue = {};
+        reactionFlushTimer = null;
+        return;
+      }
+
+      const reactions = Object.keys(reactionQueue).map(k => ({ emoji: k, count: reactionQueue[k] }));
+      const envelope = {
+        type: 'LIVE_REACTION',
+        roomId: currentRoomId,
+        payload: { reactions }
+      };
+      ws.send(JSON.stringify(envelope));
+      reactionQueue = {};
+      reactionFlushTimer = null;
+    }
+
+    function triggerFloatingEmoji(emoji, count = 1) {
+      const overlay = document.getElementById('reactionOverlay');
+      const map = { HEART: '❤️', LAUGH: '😂', FIRE: '🔥', CLAP: '👏', SURPRISE: '😮' };
+      const char = map[emoji] || '🔥';
+
+      for (let i = 0; i < Math.min(count, 5); i++) {
+        const el = document.createElement('div');
+        el.className = 'floating-emoji';
+        el.innerText = char;
+        el.style.right = `${10 + Math.random() * 80}px`;
+        overlay.appendChild(el);
+        setTimeout(() => el.remove(), 2000);
+      }
+    }
+
+    function sendNtpPing() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const envelope = {
+        type: 'NTP_PING',
+        roomId: currentRoomId,
+        payload: { clientSendEpoch: Date.now() }
+      };
+      ws.send(JSON.stringify(envelope));
+    }
+
+    async function sendInvites() {
+      if (!currentRoomId) return alert('Create or join a room first');
+      const phones = document.getElementById('invitePhoneInput').value.split(',').map(p => p.trim()).filter(Boolean);
+      if (phones.length === 0) return alert('Enter phone numbers or usernames');
+
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/rooms/${currentRoomId}/invites`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-User-Id': currentUser ? currentUser.userId : 'usr_host_101' },
+          body: JSON.stringify({ phoneNumbers: phones })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to send invites');
+
+        const box = document.getElementById('inviteLinksBox');
+        box.innerHTML = '<strong>Generated Deep Links:</strong><br/>' + data.invites.map(i => `
+          <div style="margin: 4px 0; background: #0f172a; padding: 6px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+            <span>📱 <strong>${escapeHtml(i.phoneNumber)}</strong>: <a href="${i.deepLinkUrl}" target="_blank" style="color:#818cf8;">${i.deepLinkUrl}</a></span>
+            <button class="btn-secondary" style="font-size: 0.75rem; padding: 2px 6px;" onclick="navigator.clipboard.writeText('${i.deepLinkUrl}'); alert('Copied to clipboard!');">Copy</button>
+          </div>
+        `).join('');
+      } catch (e) {
+        alert(`Invite Error: ${e.message}`);
+      }
+    }
+
+    async function switchPrimaryDevice() {
+      if (!currentRoomId) return alert('Create or join a room first');
+      const targetDevice = prompt('Enter Target Device ID to designate as Primary Host:', 'dev_phone_02');
+      if (!targetDevice) return;
+
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/rooms/${currentRoomId}/devices/switch-primary`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-User-Id': currentUser.userId },
+          body: JSON.stringify({ targetDeviceId: targetDevice })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to switch primary device');
+        currentPrimaryDevice = data.currentPrimaryDevice;
+        ownershipEpoch = data.ownershipEpoch;
+        updateHostAuthorityState();
+        alert(`Primary Device switched to: ${data.currentPrimaryDevice} (Epoch ${data.ownershipEpoch})`);
+      } catch (e) {
+        alert(`Switch Error: ${e.message}`);
+      }
+    }
+
+    async function fetchAdminTelemetry() {
+      const roomId = currentRoomId || document.getElementById('activeRoomIdInput').value.trim();
+      if (!roomId) return alert('Enter Room ID');
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/admin/rooms/${roomId}/telemetry`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to fetch telemetry');
+        showAdminModal(`📊 Room Telemetry (${roomId})`, renderTelemetryPopup(data));
+      } catch (e) {
+        alert(`Admin Error: ${e.message}`);
+      }
+    }
+
+    async function inspectSpecificRoom(roomId) {
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/admin/rooms/${roomId}/telemetry`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to fetch telemetry');
+        showAdminModal(`📊 Room Telemetry (${roomId})`, renderTelemetryPopup(data));
+      } catch (e) {
+        alert(`Admin Error: ${e.message}`);
+      }
+    }
+
+    async function fetchActiveRooms() {
+      try {
+        const res = await fetch(`${CORE_URL}/api/v1/admin/rooms/active`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to fetch active rooms');
+        showAdminModal('📋 Active Watch Party Rooms', renderActiveRoomsPopup(data));
+      } catch (e) {
+        alert(`Admin Error: ${e.message}`);
+      }
+    }
+
+    function renderTelemetryPopup(data) {
+      const minutes = Math.floor(data.durationSeconds / 60);
+      const seconds = data.durationSeconds % 60;
+      const durationStr = `${minutes}m ${seconds}s`;
+
+      let devicesHtml = '';
+      if (data.userDevices && data.userDevices.length > 0) {
+        devicesHtml = `
+          <div style="margin-top: 14px;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #cbd5e1; margin-bottom: 8px;">Active Connected User Devices</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              ${data.userDevices.map(u => `
+                <div style="background: #0f172a; border: 1px solid var(--card-border); padding: 8px 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+                  <div>
+                    <strong style="color: #818cf8;">${escapeHtml(u.userId)}</strong>
+                    ${u.userId === data.hostUserId ? '<span class="badge badge-success" style="margin-left: 6px;">HOST</span>' : '<span class="badge badge-primary" style="margin-left: 6px;">PARTICIPANT</span>'}
+                  </div>
+                  <div style="color: #94a3b8; font-family: monospace;">${u.deviceCount} device(s): [${Array.from(u.deviceIds || []).map(d => escapeHtml(d)).join(', ')}]</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        devicesHtml = `<div style="color: #94a3b8; font-size: 0.8rem; margin-top: 10px;">No connected devices currently.</div>`;
+      }
+
+      let userReactionsHtml = '';
+      const reactionsMap = data.userReactions || {};
+      const userIdsWithReactions = Object.keys(reactionsMap);
+      if (userIdsWithReactions.length > 0) {
+        userReactionsHtml = `
+          <div style="margin-top: 14px;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #cbd5e1; margin-bottom: 8px;">Reactions per User Summary</div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #0f172a; border-radius: 6px; overflow: hidden; border: 1px solid var(--card-border);">
+              <thead>
+                <tr style="background: #1e293b; color: #94a3b8; text-align: left;">
+                  <th style="padding: 8px 12px;">User ID</th>
+                  <th style="padding: 8px 12px; text-align: right;">Reaction Count</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${userIdsWithReactions.map(uid => `
+                  <tr style="border-top: 1px solid var(--card-border);">
+                    <td style="padding: 8px 12px; color: #818cf8; font-weight: 600;">${escapeHtml(uid)}</td>
+                    <td style="padding: 8px 12px; text-align: right; color: #f8fafc; font-family: monospace;">${reactionsMap[uid]}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="background: #0f172a; border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Room Title & ID</div>
+              <div style="font-size: 1rem; font-weight: 700; color: #f8fafc; margin-top: 2px;">${escapeHtml(data.title)} <span style="color: #818cf8; font-family: monospace; font-size: 0.85rem;">(${escapeHtml(data.roomId)})</span></div>
+            </div>
+            <span class="badge ${data.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}">${data.status}</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+            <div class="telemetry-item">
+              <div class="telemetry-label">Total Users</div>
+              <div class="telemetry-val" style="color: #34d399;">${data.totalUsers}</div>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-label">Reactions / User</div>
+              <div class="telemetry-val" style="color: #fbbf24;">${(data.reactionsPerUser || 0).toFixed(1)}</div>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-label">Duration</div>
+              <div class="telemetry-val">${durationStr}</div>
+            </div>
+          </div>
+
+          <div style="background: #0f172a; border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span>Host: <strong style="color: #e2e8f0;">${escapeHtml(data.hostUserId)}</strong></span>
+            <span>Primary: <strong style="color: #818cf8; font-family: monospace;">${escapeHtml(data.primaryDeviceId || 'None')}</strong></span>
+            <span>Secondary: <strong style="color: #e2e8f0;">${escapeHtml(data.secondaryDeviceId || 'None')}</strong></span>
+            <span>Content: <strong style="color: #e2e8f0;">${escapeHtml(data.contentId)}</strong></span>
+          </div>
+
+          ${devicesHtml}
+          ${userReactionsHtml}
+        </div>
+      `;
+    }
+
+    function renderActiveRoomsPopup(rooms) {
+      if (!rooms || rooms.length === 0) {
+        return `<div style="padding: 20px; text-align: center; color: #94a3b8;">No active watch party rooms found.</div>`;
+      }
+
+      return `
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          ${rooms.map(r => `
+            <div style="background: #0f172a; border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div>
+                <div style="font-weight: 700; color: #f8fafc; font-size: 0.95rem;">${escapeHtml(r.title)}</div>
+                <div style="font-size: 0.75rem; color: #818cf8; font-family: monospace; margin-top: 2px;">Room ID: ${escapeHtml(r.id)} | Host: ${escapeHtml(r.hostUserId)}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Content: ${escapeHtml(r.contentId)} | Max: ${r.maxParticipants} users</div>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                <span class="badge badge-success">${r.status}</span>
+                <button class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;" onclick="inspectSpecificRoom('${r.id}')">Inspect</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function showAdminModal(title, htmlContent) {
+      document.getElementById('adminModalTitle').innerText = title;
+      document.getElementById('adminModalBody').innerHTML = htmlContent;
+      document.getElementById('adminModal').style.display = 'flex';
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').style.display = 'none';
+    }
+
+    // High Precision HTML5 Video Sync Loop
+    function syncPlayerLoop() {
+      const now = Date.now();
+
+      if (playbackState === 'PLAYING') {
+        const elapsed = (now - anchorEpoch) / 1000.0;
+        const computedTarget = Math.max(0, targetOffset + (elapsed * playbackRate));
+        const currentVideoTime = videoEl.currentTime;
+        const drift = (currentVideoTime - computedTarget) * 1000.0;
+        const absDrift = Math.abs(drift);
+
+        // Ensure video is playing if state is PLAYING
+        if (videoEl.paused) {
+          const p = videoEl.play();
+          if (p !== undefined) {
+            p.catch(e => {
+              videoEl.muted = true;
+              videoEl.play().catch(err => {});
+            });
+          }
+        }
+
+        // Host Primary tab controls the timeline naturally; participants follow drift correction matrix
+        if (isHostPrimary) {
+          if (!videoEl.paused && Math.abs(currentVideoTime - computedTarget) > 1.5) {
+            targetOffset = currentVideoTime;
+            anchorEpoch = now;
+          }
+          const driftBadge = document.getElementById('driftBadge');
+          if (driftBadge) {
+            driftBadge.className = 'badge badge-success';
+            driftBadge.innerText = 'PLAYING (HOST)';
+          }
+        } else {
+          // Drift Matrix Evaluation for participants
+          const driftBadge = document.getElementById('driftBadge');
+          if (absDrift <= 100) {
+            videoEl.playbackRate = playbackRate;
+            if (driftBadge) {
+              driftBadge.className = 'badge badge-success';
+              driftBadge.innerText = `IN SYNC (${Math.round(drift)}ms)`;
+            }
+          } else if (absDrift <= 500) {
+            // Micro-adjustment (0.95x or 1.05x)
+            const adjRate = drift > 0 ? (playbackRate * 0.95) : (playbackRate * 1.05);
+            videoEl.playbackRate = adjRate;
+            if (driftBadge) {
+              driftBadge.className = 'badge badge-warning';
+              driftBadge.innerText = `MICRO-ADJUST ${adjRate.toFixed(2)}x (${Math.round(drift)}ms)`;
+            }
+          } else {
+            // Hard seek
+            videoEl.currentTime = computedTarget;
+            videoEl.playbackRate = playbackRate;
+            if (driftBadge) {
+              driftBadge.className = 'badge badge-danger';
+              driftBadge.innerText = `HARD SEEK (${Math.round(drift)}ms)`;
+            }
+          }
+        }
+
+        document.getElementById('targetOffsetVal').innerText = `${computedTarget.toFixed(3)}s`;
+        document.getElementById('localTimeVal').innerText = `${currentVideoTime.toFixed(3)}s`;
+        document.getElementById('driftDeltaVal').innerText = `${Math.round(drift)} ms`;
+      } else {
+        document.getElementById('targetOffsetVal').innerText = `${targetOffset.toFixed(3)}s`;
+        document.getElementById('localTimeVal').innerText = `${videoEl.currentTime.toFixed(3)}s`;
+        document.getElementById('driftDeltaVal').innerText = `0 ms`;
+        const driftBadge = document.getElementById('driftBadge');
+        if (driftBadge && currentRoomId) {
+          driftBadge.className = 'badge badge-primary';
+          driftBadge.innerText = 'PAUSED';
+        }
+      }
+
+      // Update Visual Timecode
+      const curMin = Math.floor(videoEl.currentTime / 60);
+      const curSec = (videoEl.currentTime % 60).toFixed(1);
+      const durationVal = (isFinite(videoEl.duration) && videoEl.duration > 0) ? videoEl.duration : 0;
+      const durMin = Math.floor(durationVal / 60);
+      const durSec = (durationVal % 60).toFixed(1);
+      const timecode = `${String(curMin).padStart(2, '0')}:${String(curSec).padStart(4, '0')} / ${String(durMin).padStart(2, '0')}:${String(durSec).padStart(4, '0')}`;
+      document.getElementById('timecodeDisplay').innerText = timecode;
+
+      requestAnimationFrame(syncPlayerLoop);
+    }
+    requestAnimationFrame(syncPlayerLoop);
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

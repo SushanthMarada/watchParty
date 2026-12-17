@@ -1,0 +1,17 @@
+# IDE and operating-system artifacts
+.DS_Store
+.idea/
+
+# Build output and runtime logs
+**/target/
+logs/
+
+# Python tooling artifacts
+__pycache__/
+*.py[cod]
+
+# Local environment files and test reports
+.env
+.env.*
+playwright-report/
+test-results/

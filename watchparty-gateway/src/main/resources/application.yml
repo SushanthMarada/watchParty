@@ -1,0 +1,23 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: watchparty-gateway
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+watchparty:
+  core:
+    url: ${WATCHPARTY_CORE_URL:http://localhost:8080}
+  ratelimit:
+    capacity: ${WATCHPARTY_RATELIMIT_CAPACITY:1}
+    refill-rate: ${WATCHPARTY_RATELIMIT_REFILL_RATE:0.5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
